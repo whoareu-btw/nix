@@ -4,7 +4,7 @@
   networking.hostName = "tsuyu";
 
   users.users.haru = {
-    extraGroups = [ "wheel" "video" "networkmanager" ];
+    extraGroups = [ "wheel" "video" "render" "networkmanager" ];
     isNormalUser = true;
   };
 

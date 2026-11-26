@@ -6,7 +6,7 @@
     settings = {
       # Profile
       TLP_PROFILE_AC = "BAL";
-      TLP_PROFILE_BAT = "SAV";
+      TLP_PROFILE_BAT = "BAL";
 
       # CPU
       CPU_SCALING_GOVERNOR_ON_AC = "performance";

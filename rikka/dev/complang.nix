@@ -2,6 +2,7 @@
 
 {
   environment.systemPackages = with pkgs; [
+    nasm
     gcc
     rustc
     cargo
@@ -14,5 +15,7 @@
     lua-language-server
     bash-language-server
     nil
+    openjdk25
+    jdt-language-server
   ];
 }

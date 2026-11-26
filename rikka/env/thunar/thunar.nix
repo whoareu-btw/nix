@@ -24,4 +24,6 @@
     gvfs.enable = true;
     tumbler.enable = true;
   };
+
+  environment.systemPackages = [ pkgs.unrar-free ];
 }

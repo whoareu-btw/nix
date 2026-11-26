@@ -1,10 +1,10 @@
-{ imports, ... }:
+{ ... }:
 
 {
   imports = [
     ./pod-vm.nix
-    ./neovim.nix
     ./devpkg.nix
+    ./sandbox.nix
     ./complang.nix
   ];
 }

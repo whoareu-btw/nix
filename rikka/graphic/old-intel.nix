@@ -10,6 +10,8 @@
     };
 
     intel-gpu-tools.enable = true;
+
+    enableRedistributableFirmware = true;
   };
 
   environment.sessionVariables = {

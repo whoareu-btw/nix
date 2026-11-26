@@ -9,21 +9,21 @@
         addons = with pkgs; [
           fcitx5-gtk
           fcitx5-mozc
-          fcitx5-tokyonight
+          #fcitx5-tokyonight
           kdePackages.fcitx5-configtool
         ];
 
         waylandFrontend = true;
 
         settings = {
-          addons = {
-            classicui = {
-              globalSection = {
-                Theme = "Tokyonight-Storm";
-                DarkTheme = "Tokyonight-Storm";
-              };
-            };
-          };
+          #addons = {
+          #  classicui = {
+          #    globalSection = {
+          #      Theme = "Tokyonight-Storm";
+          #      DarkTheme = "Tokyonight-Storm";
+          #    };
+          #  };
+          #};
 
           globalOptions = {
             Hotkey = {

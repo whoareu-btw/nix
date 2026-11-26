@@ -11,41 +11,38 @@
   # Bootloader, kernel, kernel parameters and kernel modules
   boot = {
     loader = {
-      limine = {
+      grub = {
         enable = true;
+        device = "nodev";
         efiSupport = true;
-        secureBoot = {
-          enable = true;
-          autoGenerateKeys = true;
-          autoEnrollKeys.enable = true;
-        };
-        maxGenerations = 5;
-        style = {
-          wallpapers = [];
-          backdrop = "000000";
-        };
+        extraFiles."shell.efi" = "${pkgs.edk2-uefi-shell}/shell.efi";
+        extraEntries = ''
+          menuentry "EDK2 UEFI Shell" {
+            chainloader /shell.efi
+          }
+          menuentry "UEFI Firmware Settings" {
+            fwsetup
+          }
+        '';
+        extraInstallCommands = ''
+          ${pkgs.sbctl}/bin/sbctl sign -s /boot/EFI/NixOS-boot/grubx64.efi
+        '';
       };
+
       efi.canTouchEfiVariables = true;
     };
 
-    kernelPackages = pkgs.linuxKernel.packages.linux_6_12;
-
-    kernelParams = [
-      "intel_iommu=on"
-      "iommu=force"
-      "iommu.passthrough=0"
-      "mem_sleep_default=deep"
-    ];
-
-    extraModprobeConfig = ''
-      install bluetooth ${pkgs.coreutils}/bin/false
-    '';
-
     tmp.cleanOnBoot = true;
   };
+  
+  #services.fwupd.enable = true;
 
   environment.systemPackages = with pkgs; [
     efibootmgr
+    mokutil
+    findutils
+    sbsigntool
+    sbctl
   ];
 
   # Disabled light or something I dont want

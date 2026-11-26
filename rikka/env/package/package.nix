@@ -2,20 +2,27 @@
 
 {
   environment.systemPackages = with pkgs; [
-    pavucontrol
+    exfatprogs
+    gparted-full
+    cryptsetup
+    pwvucontrol
     networkmanagerapplet
     brightnessctl
-    ristretto
-    fuzzel
     libnotify
-    rofi
     fastfetch
+    microfetch
+    quickshell
+    rofi
+    kitty
     btop
-    htop
-    foot
-    emote
     hwinfo
     lshw
     dmidecode
+    baobab
+    loupe
+    gnome-characters
+    chicago95
+    google-cursor
+    adwaita-icon-theme
   ];
 }
