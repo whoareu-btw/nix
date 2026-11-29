@@ -1,7 +1,0 @@
-{ ... }:
-
-{
-  imports = [
-    ./old-intel.nix
-  ];
-}

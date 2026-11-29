@@ -1,7 +1,0 @@
-{ ... }:
-
-{
-  imports = [
-    ./package.nix
-  ];
-}

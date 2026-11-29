@@ -1,7 +1,0 @@
-{ ... }:
-
-{
-  imports = [
-    ./kernel.nix
-  ];
-}
