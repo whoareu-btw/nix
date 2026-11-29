@@ -1,0 +1,19 @@
+{ pkgs, ... }:
+
+{
+  services.displayManager.ly.enable = true;
+  
+  programs.labwc.enable = true;
+
+  environment.systemPackages = with pkgs; [
+    swaybg
+    swayidle
+    swaylock
+    wf-recorder
+    wl-clipboard
+    cliphist
+    grim
+    slurp
+    nwg-look
+  ];
+}
