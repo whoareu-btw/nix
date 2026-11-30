@@ -234,29 +234,6 @@ let
 
   editorApps = [
     {
-      pkg = pkgs.vscode;
-      bins = [ "code" ];
-      net = true;
-      dbus = true;
-      newSession = true;
-      gui = true;
-      homeRw = [
-        ".config/Code"
-        ".vscode"
-        "project"
-        "code"
-      ];
-      homeRo = [
-        # Optional: git inside the integrated terminal
-        # ".gitconfig"
-      ];
-      env = {
-        NIXOS_OZONE_WL = "1";
-      };
-      # Keeps cli.js (PID 2) alive until VS Code closes so bwrap's PID namespace persists
-      appArgs = [ "--wait" ];
-    }
-    {
       pkg = nvimPkg;
       bins = [ "nvim" ];
       net = true;
@@ -273,8 +250,7 @@ let
         "git"
       ];
       homeRo = [
-        # Optional: git inside Neovim
-        # ".gitconfig"
+        #".gitconfig"
       ];
       env = {
         EDITOR = "nvim";

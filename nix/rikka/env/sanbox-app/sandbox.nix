@@ -38,7 +38,6 @@ let
     ".mozilla"
     ".config/librewolf"
     ".config/google-chrome"
-    ".config/discord"
   ];
 
   # Loose mode only: system paths hidden inside the sandbox
@@ -467,7 +466,7 @@ let
       bins = [ "librewolf" ];
       audio = true;
       homeRw = [ ".config/librewolf" ".cache/librewolf" "Downloads" ];
-      homeRo = [ "Documents" "Pictures" "Videos" ];
+      homeRo = [ "Documents" "Pictures" "Videos" "Downloads-chrome" "project" ];
       dbusTalk = [ "org.freedesktop.Notifications" "org.freedesktop.ScreenSaver" ];
       dbusOwn = [ "org.mpris.MediaPlayer2.*" "org.mozilla.librewolf.*" ];
       env = { MOZ_ENABLE_WAYLAND = "1"; };
@@ -479,7 +478,7 @@ let
       audio = true;
       devices = webcamDevices;
       homeRw = [ ".config/google-chrome" ".cache/google-chrome" "Downloads-chrome" ];
-      homeRo = [ "Documents" "Pictures" "College" "Videos" ];
+      homeRo = [ "Documents" "Pictures" "College" "Videos" "Downloads" "project" ];
       dbusTalk = [ "org.freedesktop.Notifications" "org.freedesktop.ScreenSaver" ];
       dbusOwn = [ "org.mpris.MediaPlayer2.*" ];
       env = ozoneEnv;
@@ -489,21 +488,11 @@ let
       # to dbusTalk (that gives the app access to ALL secrets in the keyring).
     }
     {
-      pkg = pkgs.discord;
-      bins = [ "discord" "Discord" ];
-      audio = true;
-      devices = webcamDevices;
-      homeRw = [ ".config/discord" ];
-      homeRo = [ "Downloads" "Pictures" "Videos" ];
-      dbusTalk = [ "org.freedesktop.Notifications" "org.kde.StatusNotifierWatcher" ];
-      env = ozoneEnv;
-    }
-    {
       pkg = pkgs.mpv;
       bins = [ "mpv" ];
       net = false;
       audio = true;
-      homeRo = [ ".config/mpv" "Videos" "Music" "Downloads" ];
+      homeRo = [ ".config/mpv" "Videos" "Music" "Downloads" "project" "Downloads-chrome"];
       homeRw = [ ".local/state/mpv" ];
       dbusTalk = [ "org.freedesktop.ScreenSaver" ];
       dbusOwn = [ "org.mpris.MediaPlayer2.*" ];
