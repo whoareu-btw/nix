@@ -2,7 +2,7 @@
 
 {
   imports = [
-    ./cpu/default.nix
+    #./cpu/default.nix
     ./net/default.nix
     ./nix/default.nix
     ./env/default.nix
