@@ -3,7 +3,6 @@
 {
   imports = [ 
     ./fcitx.nix
-    #./emacs.nix
     ./gtk4-win95.nix 
   ];
 
@@ -36,7 +35,7 @@
 
   qt = {
     enable = true;
-    platformTheme.name = "gtk2";
-    style.name = "gtk2";
+    platformTheme.name = "gtk3";
+    style.name = "gtk3";
   };
 }

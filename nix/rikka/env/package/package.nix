@@ -13,7 +13,7 @@
     microfetch
     quickshell
     rofi
-    ghostty
+    foot
     btop
     hwinfo
     lshw

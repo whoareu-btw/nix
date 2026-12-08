@@ -1,8 +1,6 @@
 { pkgs, ... }:
 
 {
-  environment.systemPackages = [ pkgs.nixd ];
-
   programs.vim = {
     enable = true;
     defaultEditor = true;
@@ -57,27 +55,27 @@
         " Theme
         set number
         set background=dark
-        highlight Normal guibg=#000000
-        highlight NormalNC guibg=#000000
+        highlight Normal guibg=#282C34
+        highlight NormalNC guibg=#282C34
         set cursorline
 
         augroup SuiseiVim
           autocmd!
           autocmd ColorScheme * highlight CursorLineNr guifg=#5EBCF6 gui=bold
           autocmd ColorScheme * highlight NonText guifg=#5EBCF6
-          autocmd ColorScheme * highlight CursorLine guibg=#161616
+          autocmd ColorScheme * highlight CursorLine guibg=#21252B
         augroup END
 
         highlight LineNr guifg=#5EBCF6
         highlight CursorLineNr guifg=#5EBCF6 gui=bold cterm=bold
-        highlight CursorLine guibg=#161616 gui=NONE cterm=NONE
+        highlight CursorLine guibg=#21252B gui=NONE cterm=NONE
         highlight NonText guifg=#5EBCF6
-        highlight SignColumn guibg=#000000
+        highlight SignColumn guibg=#282C34
 
         " Completion popup colors
-        highlight Pmenu      guifg=#cccccc guibg=#161616
-        highlight PmenuSel   guifg=#000000 guibg=#5EBCF6 gui=bold
-        highlight PmenuSbar  guibg=#161616
+        highlight Pmenu      guifg=#cccccc guibg=#21252B
+        highlight PmenuSel   guifg=#282C34 guibg=#5EBCF6 gui=bold
+        highlight PmenuSbar  guibg=#21252B
         highlight PmenuThumb guibg=#5EBCF6
         highlight link PmenuKind      Pmenu
         highlight link PmenuKindSel   PmenuSel
@@ -85,12 +83,12 @@
         highlight link PmenuExtraSel  PmenuSel
 
         " Diagnostic signs
-        highlight LspErrorText   guifg=#ff5555 guibg=#000000
-        highlight LspWarningText guifg=#ffb86c guibg=#000000
+        highlight LspErrorText   guifg=#ff5555 guibg=#5EBCF6
+        highlight LspWarningText guifg=#ffb86c guibg=#5EBCF6
 
         " indentLine
         let g:indentLine_char = '│'
-        let g:indentLine_color_gui = '#2a2a2a'
+        let g:indentLine_color_gui = '#f2f2f2'
 
         " vim-lsp
         let g:lsp_diagnostics_virtual_text_enabled = 0

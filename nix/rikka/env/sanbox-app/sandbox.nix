@@ -16,7 +16,16 @@ let
     system = pkgs.stdenv.hostPlatform.system;
   };
 
+  helium = pkgs.callPackage ./helium.nix { };
+
   esc = lib.escapeShellArg;
+
+  noOpenHandler = pkgs.makeDesktopItem {
+    name = "no-open";
+    desktopName = "Block External App Redirects";
+    exec = "${pkgs.coreutils}/bin/true %u";
+    noDisplay = true;
+  };
 
   # ======================================================================== shared lists
 
@@ -35,9 +44,6 @@ let
     ".local/share/keyrings"
     # private homes of the strict apps, and the profiles of the browsers and Discord
     ".sandbox"
-    ".mozilla"
-    ".config/librewolf"
-    ".config/google-chrome"
   ];
 
   # Loose mode only: system paths hidden inside the sandbox
@@ -59,7 +65,7 @@ let
     "Desktop"
     "Documents"
     "Downloads"
-    "Downloads-chrome"
+    "Downloads-helium"
     "Music"
     "Pictures"
     "Videos"
@@ -122,6 +128,11 @@ let
         [ -e "$f" ] || continue
         substitute "$f" "$out/share/applications/$(basename "$f")" \
           --replace-quiet "${pkg}/bin/" "$out/bin/"
+        sed -i -E \
+          -e 's|x-scheme-handler/osu|@OSU_SCHEME@|g' \
+          -e 's|x-scheme-handler/[^;]+;?||g' \
+          -e 's|@OSU_SCHEME@|x-scheme-handler/osu|g' \
+          "$out/share/applications/$(basename "$f")"
       done
     '';
 
@@ -300,6 +311,7 @@ let
     , net ? true
     , x11 ? false
     , audio ? false
+    , openUri ? false
     , devices ? [ ]
     , homeRw ? [ ]
     , homeRo ? [ ]
@@ -309,9 +321,23 @@ let
     , appArgs ? [ ]
     }:
     let
+      portalCalls = [
+        "org.freedesktop.DBus.Properties.*@/org/freedesktop/portal/desktop"
+        "org.freedesktop.DBus.Introspectable.*@/org/freedesktop/portal/desktop"
+        "org.freedesktop.portal.FileChooser.*@/org/freedesktop/portal/desktop"
+        "org.freedesktop.portal.Settings.*@/org/freedesktop/portal/desktop"
+        "org.freedesktop.portal.ScreenCast.*@/org/freedesktop/portal/desktop"
+        "org.freedesktop.portal.Screenshot.*@/org/freedesktop/portal/desktop"
+        "org.freedesktop.portal.Notification.*@/org/freedesktop/portal/desktop"
+        "org.freedesktop.portal.Inhibit.*@/org/freedesktop/portal/desktop"
+      ] ++ lib.optional openUri
+        "org.freedesktop.portal.OpenURI.*@/org/freedesktop/portal/desktop";
+
       # Policy of the filtered session bus (options go after the address/path pair)
       proxyArgs = lib.concatStringsSep " " (
-        [ "--filter" (esc "--talk=org.freedesktop.portal.*") ]
+        [ "--filter" ]
+        ++ map (r: esc "--call=org.freedesktop.portal.Desktop=${r}") portalCalls
+        ++ [ (esc "--broadcast=org.freedesktop.portal.Desktop=org.freedesktop.portal.Request.*@/org/freedesktop/portal/desktop/request/*") ]
         ++ map (n: esc "--talk=${n}") dbusTalk
         ++ map (n: esc "--own=${n}") dbusOwn
       );
@@ -410,6 +436,7 @@ let
 
             --ro-bind "$runtime/$wayland" "$runtime/$wayland"
             --bind "$proxy_dir/bus" "$runtime/bus"
+            --bind-try "$runtime/doc" "$runtime/doc"
           )
 
           ${etcCmds}
@@ -465,34 +492,28 @@ let
       pkg = pkgs.librewolf;
       bins = [ "librewolf" ];
       audio = true;
-      homeRw = [ ".config/librewolf" ".cache/librewolf" "Downloads" ];
-      homeRo = [ "Documents" "Pictures" "Videos" "Downloads-chrome" "project" ];
+      homeRw = [ "Downloads" ];
+      homeRo = [ "Documents" "Pictures" "Videos" "Downloads-chrome" "Downloads-helium" "project" ];
       dbusTalk = [ "org.freedesktop.Notifications" "org.freedesktop.ScreenSaver" ];
       dbusOwn = [ "org.mpris.MediaPlayer2.*" "org.mozilla.librewolf.*" ];
       env = { MOZ_ENABLE_WAYLAND = "1"; };
     }
     {
-      pkg = pkgs.google-chrome;
-      bins = [ "google-chrome-stable" "google-chrome" ];
-      name = "google-chrome";
+      pkg = helium;
+      bins = [ "helium" ];
       audio = true;
-      devices = webcamDevices;
-      homeRw = [ ".config/google-chrome" ".cache/google-chrome" "Downloads-chrome" ];
-      homeRo = [ "Documents" "Pictures" "College" "Videos" "Downloads" "project" ];
+      devices = webcamDevices;   # remove if you don't need the camera
+      homeRw = [ "Downloads-helium" ];
+      homeRo = [ "Documents" "Pictures" "Videos" "College" ];
       dbusTalk = [ "org.freedesktop.Notifications" "org.freedesktop.ScreenSaver" ];
       dbusOwn = [ "org.mpris.MediaPlayer2.*" ];
-      env = ozoneEnv;
-      # Chrome can't reach your keyring through the filtered bus and falls back to its own
-      # password store, so you may be logged out of sites once. To keep the old logins, add
-      #   "org.freedesktop.secrets"
-      # to dbusTalk (that gives the app access to ALL secrets in the keyring).
     }
     {
       pkg = pkgs.mpv;
       bins = [ "mpv" ];
       net = false;
       audio = true;
-      homeRo = [ ".config/mpv" "Videos" "Music" "Downloads" "project" "Downloads-chrome"];
+      homeRo = [ "Videos" "Music" "Downloads" "project" "Downloads-chrome"];
       homeRw = [ ".local/state/mpv" ];
       dbusTalk = [ "org.freedesktop.ScreenSaver" ];
       dbusOwn = [ "org.mpris.MediaPlayer2.*" ];
@@ -502,7 +523,7 @@ let
       bins = [ "obsidian" ];
       audio = true;
       # add the folder(s) with your vaults, otherwise Obsidian can't open them
-      homeRw = [ ".config/obsidian" "Documents" ];
+      homeRw = [ "Documents" "Limau" ];
       dbusTalk = [ "org.freedesktop.Notifications" ];
       env = ozoneEnv;
     }
@@ -510,9 +531,10 @@ let
       pkg = pkgs.obs-studio;
       bins = [ "obs" ];
       x11 = true;
+      net = false;
       audio = true;
       devices = webcamDevices;
-      homeRw = [ ".config/obs-studio" "Videos" ];
+      homeRw = [ "Videos" ];
       dbusTalk = [
         "org.freedesktop.Notifications"
         "org.kde.StatusNotifierWatcher"
@@ -524,6 +546,7 @@ let
       pkg = pkgs.kdePackages.kdenlive;
       bins = [ "kdenlive" ];
       x11 = true;
+      net = false;
       audio = true;
       homeRw = [ "Videos" ];
       homeRo = [ "Pictures" "Music" ];
@@ -543,7 +566,8 @@ let
       bins = [ "onlyoffice-desktopeditors" ];
       x11 = true;
       net = false;
-      homeRw = [ ".config/onlyoffice" ".local/share/onlyoffice" "Documents" "College" ];
+      homeRw = [ "Documents" "College" ];
+      homeRo = [ "Pictures" ];
       env = {
         LD_LIBRARY_PATH = "${lib.makeLibraryPath [ pkgs.libglvnd pkgs.mesa ]}:/run/opengl-driver/lib";
         QT_STYLE_OVERRIDE = "";
@@ -554,7 +578,7 @@ let
       bins = [ "osu!" ];
       name = "osu";
       audio = true;
-      homeRo = [ "Music" ];
+      homeRo = [ "Osu-folder" ];
       dbusTalk = [ "org.freedesktop.Notifications" ];
       env = { SDL_VIDEODRIVER = "wayland"; };
     }
@@ -574,8 +598,33 @@ in
   # Install both: the original package (icons, mime data, ...) and the wrapper with
   # higher priority, which wins for bin/ and the .desktop files.
   environment.systemPackages =
-    lib.concatMap (a: [ a.pkg (lib.hiPrio (mkStrict a)) ]) strictApps
+    [ noOpenHandler ]
+    ++ lib.concatMap (a: [ a.pkg (lib.hiPrio (mkStrict a)) ]) strictApps
     ++ lib.concatMap (a: [ a.pkg (lib.hiPrio (mkSandboxed a)) ]) looseApps;
+
+  xdg.mime = {
+    enable = true;
+    defaultApplications = {
+      "application/x-osu-beatmap-archive" = "osu!.desktop";
+      "application/x-osu-skin" = "osu!.desktop";
+      "application/x-osu-replay" = "osu!.desktop";
+      "x-scheme-handler/osu" = "osu!.desktop";
+      "x-scheme-handler/http" = "no-open.desktop";
+      "x-scheme-handler/https" = "no-open.desktop";
+      "x-scheme-handler/discord" = "no-open.desktop";
+      "x-scheme-handler/steam" = "no-open.desktop";
+      "x-scheme-handler/steamlink" = "no-open.desktop";
+      "x-scheme-handler/tg" = "no-open.desktop";
+      "x-scheme-handler/vscode" = "no-open.desktop";
+      "x-scheme-handler/mailto" = "no-open.desktop";
+      "x-scheme-handler/magnet" = "no-open.desktop";
+    };
+    removedAssociations = {
+      "x-scheme-handler/discord" = [ "vesktop.desktop" "discord.desktop" ];
+      "x-scheme-handler/steam" = [ "steam.desktop" ];
+      "x-scheme-handler/steamlink" = [ "steam.desktop" ];
+    };
+  };
 
   # Portal configurations
   xdg.portal = {
@@ -612,15 +661,27 @@ in
     ];
 
     package = pkgs.steam.override {
-      # Build a list of --tmpfs arguments for the secret dirs that exist
-      extraPreBwrapCmds = ''
+       extraPreBwrapCmds = ''
+        mkdir -p "$HOME/.sandbox/steam"
+        chmod 700 "$HOME/.sandbox/steam"
+
         hide=()
-        for d in ${lib.escapeShellArgs secretDirs}; do
-          if [ -d "$HOME/$d" ]; then hide+=(--tmpfs "$HOME/$d"); fi
+        for p in /boot /root /mnt /media /run/media /nix/var/nix/daemon-socket; do
+          if [ -d "$p" ]; then
+            hide+=(--tmpfs "$p")
+          fi
         done
       '';
-      # Spliced into Steam's bwrap command line, so the array expands there
-      extraBwrapArgs = [ ''"''${hide[@]}"'' ];
+
+      extraBwrapArgs = [
+        "--tmpfs" "$HOME"
+        "--bind" "$HOME/.sandbox/steam" "$HOME"
+
+        "\"\${hide[@]}\""
+
+        "--new-session"
+        "--cap-drop" "ALL"
+      ];
     };
   };
 }

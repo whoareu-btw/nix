@@ -1,6 +1,6 @@
 # NIXOS CONFIGURATION
 
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   imports = [       
@@ -71,8 +71,10 @@
   i18n.defaultLocale = "en_US.UTF-8";
 
   # system.copySystemConfiguration = true; # can't be use along side flake
+
+  system.nixos.tags = [ "linux-${config.boot.kernelPackages.kernel.modDirVersion}" ];
  
   # DONT CHANGE THIS UNLESS YOU KNOW WHAT WILL DO!
-  system.stateVersion = "26.05"; # Did you read the comment?
+  system.stateVersion = "26.11"; # Did you read the comment?
 
 }

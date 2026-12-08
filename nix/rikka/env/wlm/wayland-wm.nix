@@ -9,6 +9,7 @@
     swaybg
     swayidle
     swaylock
+    hyprpicker
     wf-recorder
     wl-clipboard
     cliphist

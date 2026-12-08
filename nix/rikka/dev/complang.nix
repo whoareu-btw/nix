@@ -17,5 +17,7 @@
     nixd
     openjdk25
     jdt-language-server
+    ruby_4_0
+    ruby-lsp
   ];
 }
