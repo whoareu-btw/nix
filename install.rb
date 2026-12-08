@@ -3,6 +3,7 @@
 
 require "io/console"
 require "pathname"
+require "shellwords"
 require "socket"
 
 DIR = Pathname.new(__FILE__).realpath.dirname
@@ -20,10 +21,15 @@ end
 
 class InUI
   ME_IT = [
-    { key: :all,  label: "Copy dots and Rebuild switch", desc: "Sync ./nix -> /etc/nixos and run nixos-rebuild switch" },
-    { key: :copy, label: "Copy dots only",               desc: "Sync ./nix -> /etc/nixos" },
-    { key: :quit, label: "Quit",                         desc: "Exit installer"}
+    { key: :all,     label: "Copy dots and Rebuild switch", desc: "Sync ./nix -> /etc/nixos and run nixos-rebuild switch" },
+    { key: :copy,    label: "Copy dots only",               desc: "Sync ./nix -> /etc/nixos" },
+    { key: :rebuild, label: "Rebuild only",                 desc: "Run nixos-rebuild switch on /etc/nixos (no copy)" },
+    { key: :edit,    label: "Edit config",                  desc: "Open ./nix in $VISUAL / $EDITOR (then use Copy dots to apply)" },
+    { key: :quit,    label: "Quit",                         desc: "Exit installer" }
   ].freeze
+
+  # Candidates tried (in order) when neither $VISUAL nor $EDITOR is set.
+  FALLBACK_EDITORS = %w[nvim vim nano vi].freeze
 
   AL_DS_ON  = "\e[?1049h"
   AL_DS_OFF = "\e[?1049l"
@@ -84,9 +90,12 @@ class InUI
           @selected = (@selected - 1) % ME_IT.size
         when :down, "j"
           @selected = (@selected + 1) % ME_IT.size
-        when "1", "2", "3"
-          @selected = key.to_i - 1
-          return ME_IT[@selected][:key]
+        when /\A[1-9]\z/
+          idx = key.to_i - 1
+          next if idx >= ME_IT.size # ignore digits past the last item
+
+          @selected = idx
+          return ME_IT[idx][:key]
         when :enter
           return ME_IT[@selected][:key]
         when "q", :ctrl_c, :eof
@@ -119,7 +128,7 @@ class InUI
     end
 
     buf << "\r\n#{DM}#{'-' * 54}#{RS}\r\n"
-    buf << "#{DM}[↑ /↓ or j / k] Move [Enter/1-3] Select  [q] Quit#{RS}\r\n"
+    buf << "#{DM}[↑ /↓ or j / k] Move [Enter/1-#{ME_IT.size}] Select  [q] Quit#{RS}\r\n"
 
     print buf
     $stdout.flush
@@ -149,10 +158,57 @@ class InUI
     case action
     when :all
       cpDot && rebSys
-      pause_and_return
     when :copy
       cpDot
-      pause_and_return
+    when :rebuild
+      rebSys
+    when :edit
+      return editDot # returns straight to the menu unless something went wrong
+    end
+    pause_and_return
+  rescue CommandError => err
+    # A failed rebuild is normal while iterating on a config: report it and
+    # go back to the menu instead of killing the whole installer.
+    warn "\n#{RD}#{err.message}#{RS}"
+    pause_and_return
+  end
+
+  def editDot
+    unless SRC.exist?
+      warn "#{YW}Skipped: Source directory not found (#{SRC})#{RS}"
+      return pause_and_return
+    end
+
+    editor = editor_cmd
+    unless editor
+      warn "#{RD}No editor found. Set $VISUAL or $EDITOR (tried #{FALLBACK_EDITORS.join(', ')}).#{RS}"
+      return pause_and_return
+    end
+
+    # Open flake.nix if there is one, otherwise the directory itself
+    # (nvim/vim/emacs/VS Code can browse a directory; nano cannot).
+    target = (SRC / "flake.nix").exist? ? "flake.nix" : "."
+
+    # chdir so :e / fuzzy finders work relative to the config root.
+    # system returns nil only when the editor could not be started at all;
+    # a non-zero exit (e.g. vim :cq) is the user's business, so ignore it.
+    return unless system(*editor, target, chdir: SRC.to_s).nil?
+
+    warn "#{RD}Could not start editor: #{editor.join(' ')}#{RS}"
+    pause_and_return
+  end
+
+  def editor_cmd
+    configured = [ENV["VISUAL"], ENV["EDITOR"]].find { |e| e && !e.strip.empty? }
+    return Shellwords.split(configured) if configured # "code -w" -> ["code", "-w"]
+
+    found = FALLBACK_EDITORS.find { |name| in_path?(name) }
+    found && [found]
+  end
+
+  def in_path?(name)
+    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).any? do |dir|
+      File.executable?(File.join(dir, name)) && !File.directory?(File.join(dir, name))
     end
   end
 
@@ -172,7 +228,7 @@ class InUI
     flake_target = "#{DEST}##{@flake_host}"
     puts "\n#{BD}==> Rebuilding NixOS (#{flake_target})...#{RS}"
     run!("sudo", "nixos-rebuild", "switch", "--flake", flake_target)
-    puts "#{GN}Rebuid complete!#{RS}"
+    puts "#{GN}Rebuild complete!#{RS}"
   end
 
   def pause_and_return
