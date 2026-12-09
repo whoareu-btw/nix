@@ -1,7 +1,7 @@
 { pkgs, lib, ... }:
 
 {
-  imports = [ 
+  imports = [
     ./fcitx.nix
     ./gtk4-win95.nix 
   ];
@@ -13,7 +13,7 @@
   home = {
     username = "haru";
     homeDirectory = "/home/haru";
-    stateVersion = "26.05";
+    stateVersion = "26.11";
   };
 
   gtk = {
@@ -30,12 +30,13 @@
 
     iconTheme = {
       name = "Chicago95";
+      package = pkgs.chicago95;
     };
   };
 
   qt = {
     enable = true;
-    platformTheme.name = "gtk3";
     style.name = "gtk3";
+    platformTheme.name = "gtk3";
   };
 }

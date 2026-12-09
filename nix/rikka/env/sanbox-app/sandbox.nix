@@ -1,4 +1,4 @@
-{ lib, pkgs, inputs, ... }:
+{ lib, pkgs, config, inputs, ... }:
 
 # Two sandbox modes:
 #
@@ -74,37 +74,89 @@ let
   ];
 
   # Read-only bits of $HOME the dialog needs to look right (theme, sidebar, bookmarks, apps)
+  #pickerConfig = [
+  #  ".config/dconf"
+  #  ".config/gtk-3.0"
+  #  ".config/gtk-4.0"
+  #  ".config/user-dirs.dirs"
+  #  ".local/share/applications"
+  #  ".local/share/mime"
+  #];
+
   pickerConfig = [
     ".config/dconf"
     ".config/gtk-3.0"
     ".config/gtk-4.0"
     ".config/user-dirs.dirs"
+    ".gtkrc-2.0"
     ".local/share/applications"
     ".local/share/mime"
+    ".local/share/themes"
+    ".themes"
+    ".local/share/icons"
+    ".icons"
+    ".nix-profile"
+    ".local/state/nix"
   ];
 
-  portalGtkSandboxed = pkgs.writeShellApplication {
-    name = "xdg-desktop-portal-gtk-sandboxed";
-    runtimeInputs = [ pkgs.bubblewrap ];
-    text = ''
-      args=(
-        --dev-bind / /
-        --tmpfs "$HOME"
-        --cap-drop ALL
-        --die-with-parent
-      )
+    # homeRw: $HOME folders bound read-write, homeRo: files/dirs bound read-only,
+  # net = false: empty network namespace. The rest of $HOME is an empty tmpfs.
+  mkPortalSandboxed = { name, exe, homeRw ? [ ], homeRo ? [ ], net ? true }:
+    let
+      rwCmds = lib.concatMapStringsSep "\n"
+        (p: "args+=(--bind-try \"$HOME\"/${esc p} \"$HOME\"/${esc p})") homeRw;
+      roCmds = lib.concatMapStringsSep "\n"
+        (p: "args+=(--ro-bind-try \"$HOME\"/${esc p} \"$HOME\"/${esc p})") homeRo;
+    in
+    pkgs.writeShellApplication {
+      name = "xdg-desktop-portal-${name}-sandboxed";
+      runtimeInputs = [ pkgs.bubblewrap ];
+      text = ''
+        args=(
+          --dev-bind / /
+          --tmpfs "$HOME"
+          --cap-drop ALL
+          --die-with-parent
+          ${lib.optionalString (!net) "--unshare-net"}
+        )
+        ${rwCmds}
+        ${roCmds}
+        exec bwrap "''${args[@]}" ${exe} "$@"
+      '';
+    };
 
-      # -try variants skip folders that don't exist
-      for d in ${lib.escapeShellArgs pickerDirs}; do
-        args+=(--bind-try "$HOME/$d" "$HOME/$d")
-      done
-      for p in ${lib.escapeShellArgs pickerConfig}; do
-        args+=(--ro-bind-try "$HOME/$p" "$HOME/$p")
-      done
-
-      exec bwrap "''${args[@]}" ${pkgs.xdg-desktop-portal-gtk}/libexec/xdg-desktop-portal-gtk "$@"
-    '';
-  };
+  # Only backends that are actually enabled get a drop-in
+  portalBackends =
+    {
+      gtk = {
+        exe = "${pkgs.xdg-desktop-portal-gtk}/libexec/xdg-desktop-portal-gtk";
+        homeRw = pickerDirs;
+        homeRo = pickerConfig;
+      };
+    }
+    // lib.optionalAttrs config.xdg.portal.wlr.enable {
+      wlr = {
+        exe = "${pkgs.xdg-desktop-portal-wlr}/libexec/xdg-desktop-portal-wlr";
+        homeRo = [ ".config/xdg-desktop-portal-wlr" ];
+        net = false;
+      };
+    }
+    // lib.optionalAttrs config.programs.hyprland.enable {
+      hyprland = {
+        # use the module's package so the path matches the unit you are overriding
+        exe = "${config.programs.hyprland.portalPackage}/libexec/xdg-desktop-portal-hyprland";
+        homeRo = [ ".config/hypr/xdph.conf" ];
+        net = false;
+      };
+    }
+    // lib.optionalAttrs config.services.desktopManager.gnome.enable {
+      # older nixpkgs: services.xserver.desktopManager.gnome.enable
+      gnome = {
+        exe = "${pkgs.xdg-desktop-portal-gnome}/libexec/xdg-desktop-portal-gnome";
+        homeRw = pickerDirs;
+        homeRo = pickerConfig;
+      };
+    };
 
   # ================================================================== packaging helper
 
@@ -640,17 +692,16 @@ in
     };
   };
 
-  # Run the GTK backend inside the allowlist sandbox above.
-  # GTK backend ONLY. Do not sandbox xdg-desktop-portal (the frontend) like this: it must be
-  # able to open /proc/<pid>/root of its callers, or it answers every request with
-  # "Access denied".
-  systemd.user.services.xdg-desktop-portal-gtk = {
-    overrideStrategy = "asDropin";
-    serviceConfig.ExecStart = [
-      "" # clear the original ExecStart first
-      "${portalGtkSandboxed}/bin/xdg-desktop-portal-gtk-sandboxed"
-    ];
-  };
+  # Backends only. Never the xdg-desktop-portal frontend (see the note above).
+  systemd.user.services = lib.mapAttrs'
+    (n: b: lib.nameValuePair "xdg-desktop-portal-${n}" {
+      overrideStrategy = "asDropin";
+      serviceConfig.ExecStart = [
+        "" # clear the original ExecStart
+        "${mkPortalSandboxed (b // { name = n; })}/bin/xdg-desktop-portal-${n}-sandboxed"
+      ];
+    })
+    portalBackends;
 
   programs.steam = {
     enable = true;

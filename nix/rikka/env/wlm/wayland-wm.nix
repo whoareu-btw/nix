@@ -3,7 +3,9 @@
 {
   services.displayManager.ly.enable = true;
   
-  programs.labwc.enable = true;
+  programs = {
+    labwc.enable = true;
+  };
 
   environment.systemPackages = with pkgs; [
     swaybg

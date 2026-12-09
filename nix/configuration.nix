@@ -24,9 +24,9 @@
             fwsetup
           }
         '';
-        #extraInstallCommands = ''
-        #  ${pkgs.sbctl}/bin/sbctl sign -s /boot/EFI/NixOS-boot/grubx64.efi
-        #'';
+        extraInstallCommands = ''
+          ${pkgs.sbctl}/bin/sbctl sign -s /boot/EFI/NixOS-boot/grubx64.efi
+        '';
       };
 
       efi.canTouchEfiVariables = true;
@@ -44,18 +44,6 @@
     sbsigntool
     sbctl
   ];
-
-  # Disabled light or something I dont want
-  #services.udev.extraRules = ''
-  # ACTION=="add", SUBSYSTEM=="leds", KERNEL=="platform::micmute|platform::mute", ATTR{trigger}="none", ATTR{brightness}="0"
-  #  ACTION=="add", SUBSYSTEM=="leds", KERNEL=="input*::capslock|input*::numlock::input*scrolllock", ATTR{trigger}="none", ATTR{brightness}="0"
-  #'';
-
-  #environment.etc."libinput/local-overrides.quirks".text = ''
-  #  [Disable TrackPoint Motion]
-  #  MatchName=*TrackPoint*
-  # AttrEventCode=-REL_X;-REL_Y
-  #'';
 
   # Nix settings and Nix config
   nix.settings.experimental-features = [ "nix-command" "flakes" ];

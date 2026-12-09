@@ -21,8 +21,6 @@
     baobab
     loupe
     gnome-characters
-    chicago95
-    google-cursor
     adwaita-icon-theme
   ];
 }
