@@ -3,7 +3,7 @@
 {
   security.polkit = {
     enable = true;
-    enablePkexecWrapper = true;
+    #enablePkexecWrapper = true;
   };
 
   systemd.user.services.lxqt-policykit-agent = {

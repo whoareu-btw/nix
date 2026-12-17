@@ -257,6 +257,22 @@ let
         VISUAL = "nvim";
       };
     }
+    {
+      pkg = pkgs.zed-editor;
+      bins = [ "zeditor" ];
+      net = true;
+      dbus = false;
+      newSession = true;
+      gui = true;
+      homeRw = [
+        "project"
+        "code"
+        "git"
+      ];
+      appArgs = [
+        "--foreground"
+      ];
+    }
   ];
 in
 {

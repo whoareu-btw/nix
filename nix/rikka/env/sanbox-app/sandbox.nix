@@ -16,8 +16,6 @@ let
     system = pkgs.stdenv.hostPlatform.system;
   };
 
-  helium = pkgs.callPackage ./helium.nix { };
-
   esc = lib.escapeShellArg;
 
   noOpenHandler = pkgs.makeDesktopItem {
@@ -264,6 +262,7 @@ let
   # Entries of /etc every strict app gets (read-only, skipped if missing)
   etcEntries = [
     "static"
+    "firefox"
     "profiles"
     "profile"
     "set-environment"
@@ -572,31 +571,24 @@ let
       dbusOwn = [ "org.mpris.MediaPlayer2.*" "org.mozilla.librewolf.*" ];
       env = { 
         MOZ_ENABLE_WAYLAND = "1";
-        MOZ_DISABLE_RDD_SANDBOX = "1";
+        #MOZ_DISABLE_RDD_SANDBOX = "1";
         LIBVA_DRIVER_NAME = "iHD";
       };
     }
     {
-      pkg = helium;
-      bins = [ "helium" ];
+      pkg = config.programs.firefox.finalPackage;
+      bins = [ "firefox" ];
       audio = true;
-      devices = webcamDevices;   # remove if you don't need the camera
-      homeRw = [ "Downloads-helium" ];
+      devices = webcamDevices;
+      homeRw = [ "Downloads-firefox" ];
       homeRo = [ "Documents" "Pictures" "Videos" "College" ];
       dbusTalk = [ "org.freedesktop.Notifications" "org.freedesktop.ScreenSaver" ];
-      dbusOwn = [ "org.mpris.MediaPlayer2.*" ];
-      env = ozoneEnv // {
-        NIXOS_OZONE_WL = "1";
-        LIBVA_DRIVER_NAME = "i965";
-        LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.libva ];
-      }; 
-      appArgs = [
-        "--ozone-platform=wayland"
-        "--use-gl=angle"
-        "--use-angle=gl"
-        "--enable-features=WaylandWindowDecorations,WebRTCPipeWireCapturer,AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,AcceleratedVideoEncoder"
-        "--ignore-gpu-blocklist"
-      ];
+      dbusOwn = [ "org.mpris.MediaPlayer2.*" "org.mozilla.firefox.*" ];
+      env = {
+        MOZ_ENABLE_WAYLAND = "1";
+        #MOZ_DISABLE_RDD_SANDBOX = "1";
+        LIBVA_DRIVER_NAME = "iHD";
+      };
     }
     {
       pkg = pkgs.mpv;
@@ -785,6 +777,143 @@ in
       };
 
       extraArgs = "-system-composer";
+    };
+  };
+
+  programs.firefox = {
+    enable = true;
+    preferencesStatus = "locked";
+
+    policies = {
+      # Basic policies
+      DisableAccounts = true;
+      DisableTelemetry = true;
+      DisableFirefoxStudies = true;
+      DisplayBookmarksToolbar = "never";
+      GenerativeAI = {
+        Enabled = false;
+        Chatbot = false;
+        LinkPreviews = false;
+        TabGroups = false;
+        SmartWindow = false;
+        Locked = true;
+      };
+
+      Homepage = {
+        StartPage = "none";
+        Locked = true;
+      };
+
+      NewTabPage = false;
+
+      Preferences = {
+        "extensions.activeThemeID" = {
+          Value = "{43491fb0-fbc0-4e53-9c80-444d97462165}";
+          Status = "user";
+          Type = "string";
+        };
+        "layout.css.prefers-color-scheme.content-override" = {
+          Value = 0; 
+          Status = "default";
+          Type = "number";
+        };
+      };
+
+      DNSOverHTTPS = {
+        Enabled = true;
+        ProviderURL = "https://dns.quad9.net/dns-query";
+        Locked = true; 
+        Fallback = false; 
+      };
+
+      EnableTrackingProtection = {
+        Value = true;
+        Locked = true;
+        Category = "strict";
+      };
+      HttpsOnlyMode = "force_enabled";
+
+      FirefoxHome = {
+        TopSites = false;
+        Highlights = false;
+        SponsoredStories = false;
+        Pocket = false;
+        Locked = true;
+      };
+
+      ExtensionSettings = let
+        moz = short: "https://addons.mozilla.org/firefox/downloads/latest/${short}/latest.xpi";
+      in {
+        #"*".installation_mode = "blocked";
+        "*".allowed_types = [ "theme" ];
+
+        "uBlock0@raymondhill.net" = {
+          install_url       = moz "ublock-origin";
+          installation_mode = "force_installed";
+          updates_disabled  = true;
+          private_browsing  = true;
+        };
+
+        "{9a41dee2-b924-4161-a971-7fb35c053a4a}" = {
+          install_url       = moz "enhanced-h264ify";
+          installation_mode = "force_installed";
+          updates_disabled  = false;
+          default_area      = "navbar";
+          private_browsing  = true;
+        };
+
+        "{43491fb0-fbc0-4e53-9c80-444d97462165}" = {
+          install_url       = moz "hololive-hoshimachi-suisei";
+          installation_mode = "force_installed";
+        };
+      };
+
+      "3rdparty" = {
+        Extensions = {
+          "uBlock0@raymondhill.net" = {
+            adminSettings = {
+              selectedFilterLists = [
+                "user-filters"
+                "ublock-filters"
+                "ublock-badware"
+                "ublock-privacy"
+                "ublock-quick-fixes"
+                "ublock-unbreak"
+                "easylist"
+                "adguard-generic"
+                "easyprivacy"
+                "adguard-spyware-url"
+                "block-lan"
+                "urlhaus-1"
+                "curben-phishing"
+                "plowe-0"
+                "fanboy-cookiemonster"
+                "ublock-cookies-easylist"
+              ];
+            };
+          };
+        };
+      };
+    };
+
+    preferences = {
+      # Security
+      "privacy.resistFingerprinting" = false;
+      "privacy.fingerprintingProtection" = true;
+      "privacy.fingerprintingProtection.overrides" = "+AllTargets,-JSDateTimeUTC";
+
+      # Sidebar
+      "sidebar.revamp" = true;
+      "sidebar.verticalTabs" = true;
+      "sidebar.position_start" = true;
+      "sidebar.visibility" = "always-show";
+      "sidebar.expandOnHover" = false;
+      "sidebar.main.tools" = "history,bookmarks";
+      "sidebar.animation.enabled" = false;
+
+      # Some stuff
+      "widget.use-xdg-desktop-portal.file-picker" = 1;
+      "media.hardware-video-decoding.force-enabled" = true;
     };
   };
 }
