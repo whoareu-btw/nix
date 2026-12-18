@@ -1,7 +1,63 @@
 { pkgs, lib, ... }:
 
 let
-  chicago5 = "${pkgs.chicago95.src}/Extras/Chicago95_qt.conf";
+  lightBg = "#f4f4f0";
+  lightBgHex = lib.removePrefix "#" lightBg;
+
+  chicago5Src = "${pkgs.chicago95.src}/Extras/Chicago95_qt.conf";
+
+  # Replace light content backgrounds (Base, AlternateBase, white ToolTipBase)
+  # with lightBg while preserving alpha (#ff...) and keeping navy/text/bevels intact.
+  chicago5 = pkgs.runCommand "Chicago95_qt5.conf" { } ''
+    awk -v bg="${lightBgHex}" '
+      BEGIN { FS = ", *"; OFS = ", " }
+
+      function hex_val(s,   i, d, v) {
+        s = tolower(s)
+        v = 0
+        for (i = 1; i <= length(s); i++) {
+          d = index("0123456789abcdef", substr(s, i, 1)) - 1
+          if (d < 0) return -1
+          v = v * 16 + d
+        }
+        return v
+      }
+
+      function soft_bg(c,   body, alpha, r, g, b) {
+        if (c !~ /^#[0-9a-fA-F]+$/) return c
+        body = substr(c, 2)
+        if (length(body) == 8) {
+          alpha = substr(body, 1, 2)
+          body = substr(body, 3)
+        } else if (length(body) == 6) {
+          alpha = ""
+        } else {
+          return c
+        }
+        r = hex_val(substr(body, 1, 2))
+        g = hex_val(substr(body, 3, 2))
+        b = hex_val(substr(body, 5, 2))
+        # Only swap pure/near-white (RGB >= 240); keeps #c0c0c0, #dfdfdf, and #ffffdc intact
+        if (r >= 240 && g >= 240 && b >= 240) {
+          return "#" alpha bg
+        }
+        return c
+      }
+
+      {
+        sub(/\r$/, "")
+        sub(/[ \t]+$/, "")
+      }
+
+      /_colors=/ {
+        if (NF >= 10) $10 = soft_bg($10)   # Base
+        if (NF >= 17) $17 = soft_bg($17)   # AlternateBase
+        if (NF >= 19) $19 = soft_bg($19)   # ToolTipBase (only if white/near-white)
+      }
+
+      { print }
+    ' ${chicago5Src} > $out
+  '';
 
   # Same file with an Accent color (= Highlight) appended for Qt 6.6+
   chicago6 = pkgs.runCommand "Chicago95_qt6.conf" { } ''

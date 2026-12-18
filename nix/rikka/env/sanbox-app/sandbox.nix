@@ -30,7 +30,6 @@ let
   # Loose mode and Steam only: hidden from apps that keep the real home visible
   # (relative to $HOME). Strict apps never see any of this, they get their own home.
   secretDirs = [
-    ".gvfs"
     ".var"
     ".ssh"
     ".pki"
@@ -62,9 +61,10 @@ let
   # also listed in that app's homeRw/homeRo, so keep the two in step.
   pickerDirs = [
     "Desktop"
+    "Limau"
     "Documents"
     "Downloads"
-    "Downloads-helium"
+    "Downloads-firefox"
     "Music"
     "Pictures"
     "Videos"
@@ -213,6 +213,7 @@ let
             --die-with-parent
             --new-session
             --setenv GTK_USE_PORTAL 1
+            --setenv GIO_USE_VFS local
             ${lib.optionalString (!net) "--unshare-net"}
             ${lib.optionalString qt "--setenv QT_QPA_PLATFORMTHEME xdgdesktopportal"}
           )
@@ -222,8 +223,6 @@ let
           for p in ${lib.escapeShellArgs hiddenSystem}; do
             if [ -d "$p" ]; then args+=(--tmpfs "$p"); fi
           done
-
-          args+=(--tmpfs "$HOME/.gvfs")
 
           for d in ${lib.escapeShellArgs secretDirs}; do
             if [ -d "$HOME/$d" ]; then args+=(--tmpfs "$HOME/$d"); fi
@@ -566,12 +565,11 @@ let
       bins = [ "librewolf" ];
       audio = true;
       homeRw = [ "Downloads" ];
-      homeRo = [ "Documents" "Pictures" "Videos" "Downloads-chrome" "Downloads-helium" "project" ];
+      homeRo = [ "Documents" "Pictures" "Videos" "Downloads-chrome" "Downloads-firefox" "project" ];
       dbusTalk = [ "org.freedesktop.Notifications" "org.freedesktop.ScreenSaver" ];
       dbusOwn = [ "org.mpris.MediaPlayer2.*" "org.mozilla.librewolf.*" ];
       env = { 
         MOZ_ENABLE_WAYLAND = "1";
-        #MOZ_DISABLE_RDD_SANDBOX = "1";
         LIBVA_DRIVER_NAME = "iHD";
       };
     }
@@ -586,27 +584,13 @@ let
       dbusOwn = [ "org.mpris.MediaPlayer2.*" "org.mozilla.firefox.*" ];
       env = {
         MOZ_ENABLE_WAYLAND = "1";
-        #MOZ_DISABLE_RDD_SANDBOX = "1";
         LIBVA_DRIVER_NAME = "iHD";
       };
-    }
-    {
-      pkg = pkgs.mpv;
-      bins = [ "mpv" ];
-      net = false;
-      audio = true;
-      homeRo = [ "Videos" "Music" "Downloads" "project" "Downloads-chrome"];
-      homeRw = [ ".local/state/mpv" ];
-      dbusTalk = [ "org.freedesktop.ScreenSaver" ];
-      dbusOwn = [ "org.mpris.MediaPlayer2.*" ];
-      env = { LIBVA_DRIVER_NAME = "i965"; };
-      appArgs = [ "--hwdec=auto-safe" ];
     }
     {
       pkg = pkgs.obsidian;
       bins = [ "obsidian" ];
       audio = true;
-      # add the folder(s) with your vaults, otherwise Obsidian can't open them
       homeRw = [ "Documents" "Limau" ];
       dbusTalk = [ "org.freedesktop.Notifications" ];
       env = ozoneEnv;
@@ -799,6 +783,7 @@ in
         Locked = true;
       };
 
+      # Home page and new page
       Homepage = {
         StartPage = "none";
         Locked = true;
@@ -806,6 +791,32 @@ in
 
       NewTabPage = false;
 
+      SearchEngines = {
+        Add = [
+          {
+            Name = "DuckDuckGo No-AI";
+            URLTemplate = "https://noai.duckduckgo.com/?q={searchTerms}&noai=1&t=h_&ia=web";
+            Method = "GET";
+            Alias = "ddgnoai";
+          }
+        ];
+        Default = "DuckDuckGo No-AI";
+        DefaultPrivate = "DuckDuckGo No-AI";
+        Remove = [
+          "Bing"
+          "Perplexity"
+        ];
+      };
+
+      # Stops Firefox Suggest web & sponsored sites in the address bar
+      FirefoxSuggest = {
+        WebSuggestions = false;
+        SponsoredSuggestions = false;
+        ImproveSuggest = false;
+        Locked = true;
+      };
+
+      # Some extensions and more
       Preferences = {
         "extensions.activeThemeID" = {
           Value = "{43491fb0-fbc0-4e53-9c80-444d97462165}";
@@ -914,6 +925,14 @@ in
       # Some stuff
       "widget.use-xdg-desktop-portal.file-picker" = 1;
       "media.hardware-video-decoding.force-enabled" = true;
+      "browser.urlbar.autoFill" = false;
+      "browser.urlbar.autoFill.adaptiveHistory.enabled" = false;
+      "browser.urlbar.suggest.topsites" = false;
+      "browser.urlbar.suggest.history" = false; 
+      "browser.urlbar.suggest.bookmark" = false;
+      "browser.urlbar.suggest.openpage" = false;
+      "browser.urlbar.suggest.recentsearches" = false; 
+      "browser.urlbar.suggest.quickactions" = false;   
     };
   };
 }

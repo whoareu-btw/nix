@@ -1,5 +1,8 @@
 { ... }:
 
+let
+  lightBg = "#f4f4f0";
+in
 {
   gtk.enable = true;
 
@@ -12,6 +15,12 @@
 
   # ---- GTK3 / libhandy fix (e.g., gnome-disk-utility / Disks) ----
   gtk.gtk3.extraCss = ''
+    /* Warm off-white (${lightBg}) for GTK3 content backgrounds */
+    @define-color theme_base_color ${lightBg};
+    @define-color base_color ${lightBg};
+    @define-color theme_unfocused_base_color ${lightBg};
+    @define-color unfocused_base_color ${lightBg};
+
     /* Make [+], [⋮], and window controls (_, [], X) identical 20x20px squares */
     .titlebar headerbar button:not(.titlebutton):not(#_):not(#_),
     headerbar button:not(.titlebutton):not(#_):not(#_),
@@ -35,6 +44,29 @@
       margin-left: 0;
       margin-right: 0;
     }
+
+    /* Override GTK3 white content surfaces */
+    .view,
+    entry,
+    textview,
+    textview text,
+    treeview.view,
+    iconview,
+    flowbox {
+      background-image: none;
+      background-color: ${lightBg};
+      color: #000000;
+    }
+
+    /* Keep selected rows and highlighted text legible */
+    .view:selected,
+    treeview.view:selected,
+    iconview:selected,
+    entry selection,
+    textview text selection {
+      background-color: #000080;
+      color: #ffffff;
+    }
   '';
 
   # ---- GTK4 / libadwaita Win95 theme ----
@@ -42,7 +74,7 @@
     /* ---- Legacy GTK4 named colors ---- */
     @define-color window_bg_color #c0c0c0;
     @define-color window_fg_color #000000;
-    @define-color view_bg_color #ffffff;
+    @define-color view_bg_color ${lightBg};
     @define-color view_fg_color #000000;
     @define-color headerbar_bg_color #000080;
     @define-color headerbar_fg_color #ffffff;
@@ -66,7 +98,7 @@
     :root {
       --window-bg-color: #c0c0c0;
       --window-fg-color: #000000;
-      --view-bg-color: #ffffff;
+      --view-bg-color: ${lightBg};
       --view-fg-color: #000000;
       --headerbar-bg-color: #000080;
       --headerbar-fg-color: #ffffff;
@@ -337,14 +369,21 @@
       box-shadow: none;
     }
 
-    /* ---- Text fields & Nautilus pathbar: sunken white address bar ---- */
+    /* ---- Text fields & Nautilus pathbar: sunken off-white address bar ---- */
+    /* Keep outer textview background tinted without adding a double bevel border */
+    textview {
+      background-image: none;
+      background-color: ${lightBg};
+      color: #000000;
+    }
+
     entry,
     searchentry,
     textview text,
     spinbutton,
     headerbar scrolledwindow:not(#_):not(#_) {
       background-image: none;
-      background-color: #ffffff;
+      background-color: ${lightBg};
       color: #000000;
       border: 2px solid;
       border-color: #808080 #ffffff #ffffff #808080;
@@ -367,7 +406,7 @@
     headerbar scrolledwindow viewport:not(#_):not(#_),
     headerbar scrolledwindow box:not(#_):not(#_) {
       background-image: none;
-      background-color: #ffffff;
+      background-color: ${lightBg};
       color: #000000;
       box-shadow: none;
       border: none;
@@ -423,8 +462,11 @@
     gridview,
     columnview,
     .view,
-    tabview listview {
-      background-color: #ffffff;
+    tabview listview,
+    treeview.view,
+    iconview,
+    flowbox {
+      background-color: ${lightBg};
       color: #000000;
     }
 
@@ -433,7 +475,9 @@
     .sidebar-pane listview > row:selected,
     listview.navigation-sidebar > row:selected,
     columnview row:selected,
-    gridview > child:selected {
+    gridview > child:selected,
+    treeview.view:selected,
+    iconview:selected {
       background-color: #000080;
       color: #ffffff;
     }
